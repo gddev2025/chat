@@ -64,10 +64,10 @@ with col2:
 #         meet_link = f"https://meet.jit.si/atendimento_{username}_{int(time.time())}"
 #         st.markdown(f"[Clique aqui para iniciar a videochamada]({meet_link})")
 
-with col4:
-    if st.button("Iniciar Videochamada"):
-        meet_link = f"https://meet.jit.si/atendimento_{username}_{int(time.time())}"
-        st.markdown(f"[Clique aqui para iniciar a videochamada]({meet_link})")
+# with col4:
+#     if st.button("Iniciar Videochamada"):
+#         meet_link = f"https://meet.jit.si/atendimento_{username}_{int(time.time())}"
+#         st.markdown(f"[Clique aqui para iniciar a videochamada]({meet_link})")
 
 with col5:
     if st.button("Atualizar"):
