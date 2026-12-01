@@ -222,18 +222,16 @@ else:
             texto_html = f'<div class="wa-texto">{html.escape(texto)}</div>' if texto else ""
             hora_html = f'<div class="wa-hora">{html.escape(hora_curta)}</div>'
 
-            st.markdown(
-                f"""
-                <div class="{wrap_cls}">
-                    <div class="{bolha_cls}">
-                        {autor_html}
-                        {texto_html}
-                        {hora_html}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            bolha_html = (
+                f'<div class="{wrap_cls}">'
+                f'<div class="{bolha_cls}">'
+                f"{autor_html}"
+                f"{texto_html}"
+                f"{hora_html}"
+                f"</div>"
+                f"</div>"
             )
+            st.markdown(bolha_html, unsafe_allow_html=True)
 
             if img_path and Path(img_path).exists():
                 if eh_minha:
