@@ -1,13 +1,14 @@
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+import html
 import time
 import uuid
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Chat por Salas",
+    page_title="ZapChat - Salas",
     page_icon="💬",
     layout="centered",
 )
@@ -27,32 +28,94 @@ COLUNAS_CHAT = ["timestamp", "user", "message", "image_path"]
 st.markdown(
     """
     <style>
+        .stApp {
+            background-color: #0b141a;
+            color: #e9edef;
+        }
         .block-container {
-            padding-top: 1.8rem;
-            padding-bottom: 2.5rem;
-            max-width: 780px;
+            padding-top: 1.2rem;
+            padding-bottom: 2rem;
+            max-width: 760px;
         }
-        .chat-header-card {
-            background: linear-gradient(135deg, rgba(30, 104, 246, 0.16), rgba(43, 123, 120, 0.16));
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 14px;
-            padding: 16px 20px;
-            margin-bottom: 14px;
-            backdrop-filter: blur(8px);
+        .wa-topbar {
+            background-color: #202c33;
+            border: 1px solid rgba(134, 150, 160, 0.16);
+            border-radius: 12px 12px 0 0;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
-        .chat-meta {
+        .wa-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #e9edef;
+            margin: 0;
+        }
+        .wa-subtitle {
             font-size: 0.78rem;
-            opacity: 0.72;
-            margin-bottom: 4px;
+            color: #8696a0;
+            margin: 2px 0 0 0;
         }
-        .msg-text {
-            font-size: 0.98rem;
-            line-height: 1.45;
-            margin-bottom: 6px;
+        .wa-chat-area {
+            background-color: #0b141a;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 0);
+            background-size: 22px 22px;
+            border-left: 1px solid rgba(134, 150, 160, 0.16);
+            border-right: 1px solid rgba(134, 150, 160, 0.16);
+            padding: 16px 14px;
+            min-height: 360px;
+            max-height: 520px;
+            overflow-y: auto;
         }
-        div[data-testid="stFileUploader"] section {
-            border-radius: 10px;
-            padding: 10px 14px;
+        .wa-row-outro {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 10px;
+        }
+        .wa-row-eu {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+        .wa-bubble-outro {
+            background-color: #202c33;
+            color: #e9edef;
+            border-radius: 0 10px 10px 10px;
+            padding: 8px 12px 6px 12px;
+            max-width: 76%;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+        }
+        .wa-bubble-eu {
+            background-color: #005c4b;
+            color: #e9edef;
+            border-radius: 10px 0 10px 10px;
+            padding: 8px 12px 6px 12px;
+            max-width: 76%;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+        }
+        .wa-sender {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #53bdeb;
+            margin-bottom: 2px;
+        }
+        .wa-text {
+            font-size: 0.94rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .wa-time {
+            font-size: 0.69rem;
+            color: rgba(233, 237, 239, 0.68);
+            text-align: right;
+            margin-top: 4px;
+        }
+        .wa-composer {
+            background-color: #202c33;
+            border: 1px solid rgba(134, 150, 160, 0.16);
+            border-radius: 0 0 12px 12px;
+            padding: 12px 14px;
         }
     </style>
     """,
@@ -103,9 +166,11 @@ if "uploader_key" not in st.session_state:
 if st.session_state.sala_atual is None:
     st.markdown(
         """
-        <div class="chat-header-card">
-            <h2 style="margin:0 0 4px 0;">💬 Acesso ao Chat</h2>
-            <p style="margin:0; opacity:0.8;">Informe o nome da sala para entrar na conversa.</p>
+        <div class="wa-topbar" style="border-radius: 12px; margin-bottom: 14px;">
+            <div>
+                <p class="wa-title">💬 ZapChat</p>
+                <p class="wa-subtitle">Digite o nome da sala para acessar</p>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -115,10 +180,10 @@ if st.session_state.sala_atual is None:
         sala_digitada = st.text_input(
             "Nome da sala",
             type="password",
-            placeholder="Digite o nome da sala...",
+            placeholder="Ex: A ou B",
         ).strip()
 
-        if st.button("Entrar na sala", type="primary", use_container_width=True):
+        if st.button("Entrar", type="primary", use_container_width=True):
             if sala_digitada in SALAS_DISPONIVEIS:
                 st.session_state.sala_atual = sala_digitada
                 st.rerun()
@@ -133,97 +198,125 @@ else:
     chat_file = SALAS_DISPONIVEIS[sala]
     chat_data = load_chat(chat_file)
 
-    col_info, col_acoes = st.columns([0.72, 0.28])
-    with col_info:
-        st.markdown(
-            f"""
-            <div class="chat-header-card">
-                <h2 style="margin:0;">Sala {sala}</h2>
-                <span style="font-size:0.85rem; opacity:0.8;">{len(chat_data)} mensagem(ns) • Atualização automática a cada 10s</span>
+    nome_atual = st.session_state.get("username", "").strip().lower()
+
+    # Cabeçalho superior estilo barra do WhatsApp
+    st.markdown(
+        f"""
+        <div class="wa-topbar">
+            <div>
+                <p class="wa-title">Sala {html.escape(sala)}</p>
+                <p class="wa-subtitle">{len(chat_data)} mensagem(ns) • auto-atualiza a cada 10s</p>
             </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with col_acoes:
-        st.write("")
-        if st.button("Atualizar agora", use_container_width=True):
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col_att, col_sair, col_limpar = st.columns(3)
+    with col_att:
+        if st.button("Atualizar", use_container_width=True):
             st.rerun()
+    with col_limpar:
+        if st.button("Limpar chat", use_container_width=True):
+            chat_data = pd.DataFrame(columns=COLUNAS_CHAT)
+            save_chat(chat_data, chat_file)
+            st.rerun()
+    with col_sair:
         if st.button("Sair da sala", use_container_width=True):
             st.session_state.sala_atual = None
             st.rerun()
 
-    # Área do histórico com st.chat_message
-    with st.container(border=True):
-        st.subheader("Histórico")
-        if chat_data.empty:
-            st.info("Nenhuma mensagem ainda nesta sala. Seja o primeiro a enviar!")
-        else:
-            for _, row in chat_data.iterrows():
-                autor = "Anônimo" if pd.isna(row["user"]) else str(row["user"])
-                hora = "" if pd.isna(row["timestamp"]) else str(row["timestamp"])
-                texto = "" if pd.isna(row["message"]) else str(row["message"])
-                img_path = None if pd.isna(row["image_path"]) else str(row["image_path"])
+    # Área de mensagens (bolhas)
+    st.markdown('<div class="wa-chat-area">', unsafe_allow_html=True)
 
-                with st.chat_message("user"):
-                    st.markdown(
-                        f'<div class="chat-meta"><strong>{autor}</strong> • {hora}</div>',
-                        unsafe_allow_html=True,
-                    )
-                    if texto:
-                        st.markdown(f'<div class="msg-text">{texto}</div>', unsafe_allow_html=True)
-                    if img_path and Path(img_path).exists():
-                        st.image(img_path, width=340)
-
-    # Caixa de envio estilizada
-    with st.container(border=True):
-        st.subheader("Nova mensagem")
-        col_nome, col_msg = st.columns([0.35, 0.65])
-        with col_nome:
-            username = st.text_input("Seu nome", key="username", placeholder="Ex: Rafael")
-        with col_msg:
-            message = st.text_input("Mensagem", key="message", placeholder="Escreva algo...")
-
-        uploaded_image = st.file_uploader(
-            "Anexar imagem",
-            type=["png", "jpg", "jpeg", "webp", "gif"],
-            key=f"uploader_{st.session_state.uploader_key}",
+    if chat_data.empty:
+        st.markdown(
+            '<p class="wa-subtitle" style="text-align:center; margin-top:120px;">Nenhuma mensagem ainda nesta sala.</p>',
+            unsafe_allow_html=True,
         )
+    else:
+        for _, row in chat_data.iterrows():
+            autor = "Anônimo" if pd.isna(row["user"]) else str(row["user"]).strip()
+            hora_raw = "" if pd.isna(row["timestamp"]) else str(row["timestamp"])
+            hora_curta = hora_raw[11:16] if len(hora_raw) >= 16 else hora_raw
+            texto = "" if pd.isna(row["message"]) else str(row["message"])
+            img_path = None if pd.isna(row["image_path"]) else str(row["image_path"])
 
-        b_enviar, b_limpar, _ = st.columns([0.28, 0.28, 0.44])
+            eh_minha = bool(nome_atual) and autor.lower() == nome_atual
+            row_class = "wa-row-eu" if eh_minha else "wa-row-outro"
+            bubble_class = "wa-bubble-eu" if eh_minha else "wa-bubble-outro"
 
-        with b_enviar:
-            if st.button("Enviar", type="primary", use_container_width=True):
-                tem_texto = message.strip() != ""
-                tem_imagem = uploaded_image is not None
+            sender_html = (
+                "" if eh_minha else f'<div class="wa-sender">{html.escape(autor)}</div>'
+            )
+            msg_html = (
+                f'<div class="wa-text">{html.escape(texto)}</div>' if texto else ""
+            )
+            time_html = f'<div class="wa-time">{html.escape(hora_curta)}</div>'
 
-                if username.strip() == "":
-                    st.warning("Digite seu nome antes de enviar.")
-                elif not tem_texto and not tem_imagem:
-                    st.warning("Digite uma mensagem ou anexe uma imagem.")
-                else:
-                    timestamp = agora_brasilia().strftime("%Y-%m-%d %H:%M:%S")
-                    caminho_img = salvar_imagem(uploaded_image, sala) if tem_imagem else None
+            st.markdown(
+                f"""
+                <div class="{row_class}">
+                    <div class="{bubble_class}">
+                        {sender_html}
+                        {msg_html}
+                        {time_html}
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
-                    new_message = pd.DataFrame(
-                        [
-                            {
-                                "timestamp": timestamp,
-                                "user": username.strip(),
-                                "message": message.strip(),
-                                "image_path": caminho_img,
-                            }
-                        ]
-                    )
-                    chat_data = pd.concat([chat_data, new_message], ignore_index=True)
-                    save_chat(chat_data, chat_file)
-                    st.session_state.uploader_key += 1
-                    st.rerun()
+            if img_path and Path(img_path).exists():
+                _, col_img, _ = st.columns([0.25 if eh_minha else 0.04, 0.55, 0.04 if eh_minha else 0.25])
+                with col_img:
+                    st.image(img_path, use_container_width=True)
 
-        with b_limpar:
-            if st.button("Limpar chat", use_container_width=True):
-                chat_data = pd.DataFrame(columns=COLUNAS_CHAT)
-                save_chat(chat_data, chat_file)
-                st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    # Barra inferior de envio
+    st.markdown('<div class="wa-composer">', unsafe_allow_html=True)
+    c_user, c_msg = st.columns([0.32, 0.68])
+    with c_user:
+        username = st.text_input("Seu nome", key="username", placeholder="Seu nome")
+    with c_msg:
+        message = st.text_input("Mensagem", key="message", placeholder="Digite uma mensagem")
+
+    uploaded_image = st.file_uploader(
+        "Anexar imagem",
+        type=["png", "jpg", "jpeg", "webp", "gif"],
+        key=f"uploader_{st.session_state.uploader_key}",
+    )
+
+    if st.button("Enviar", type="primary", use_container_width=True):
+        tem_texto = message.strip() != ""
+        tem_imagem = uploaded_image is not None
+
+        if username.strip() == "":
+            st.warning("Digite seu nome antes de enviar.")
+        elif not tem_texto and not tem_imagem:
+            st.warning("Digite uma mensagem ou anexe uma imagem.")
+        else:
+            timestamp = agora_brasilia().strftime("%Y-%m-%d %H:%M:%S")
+            caminho_img = salvar_imagem(uploaded_image, sala) if tem_imagem else None
+
+            new_message = pd.DataFrame(
+                [
+                    {
+                        "timestamp": timestamp,
+                        "user": username.strip(),
+                        "message": message.strip(),
+                        "image_path": caminho_img,
+                    }
+                ]
+            )
+            chat_data = pd.concat([chat_data, new_message], ignore_index=True)
+            save_chat(chat_data, chat_file)
+            st.session_state.uploader_key += 1
+            st.rerun()
+
+    st.markdown("</div>", unsafe_allow_html=True)
 
     time.sleep(10)
     st.rerun()
