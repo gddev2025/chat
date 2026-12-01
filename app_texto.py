@@ -55,14 +55,24 @@ st.markdown(
             color: #8696a0;
             margin: 2px 0 0 0;
         }
+        .wa-wrap-esq {
+            display: flex;
+            justify-content: flex-start;
+            width: 100%;
+            margin: 6px 0;
+        }
+        .wa-wrap-dir {
+            display: flex;
+            justify-content: flex-end;
+            width: 100%;
+            margin: 6px 0;
+        }
         .wa-msg-outro {
             background-color: #202c33;
             color: #e9edef;
             border-radius: 4px 12px 12px 12px;
             padding: 8px 12px;
-            margin: 6px 0;
-            max-width: 82%;
-            display: inline-block;
+            max-width: 78%;
             text-align: left;
         }
         .wa-msg-eu {
@@ -70,9 +80,7 @@ st.markdown(
             color: #e9edef;
             border-radius: 12px 4px 12px 12px;
             padding: 8px 12px;
-            margin: 6px 0;
-            max-width: 82%;
-            display: inline-block;
+            max-width: 78%;
             text-align: left;
         }
         .wa-autor {
@@ -92,12 +100,6 @@ st.markdown(
             color: rgba(233, 237, 239, 0.72);
             text-align: right;
             margin-top: 3px;
-        }
-        .wa-wrap-esq {
-            text-align: left;
-        }
-        .wa-wrap-dir {
-            text-align: right;
         }
     </style>
     """,
@@ -142,6 +144,9 @@ if "sala_atual" not in st.session_state:
 if "uploader_key" not in st.session_state:
     st.session_state.uploader_key = 0
 
+if "meu_nome" not in st.session_state:
+    st.session_state.meu_nome = ""
+
 # ---------------------------------------------------------
 # TELA 1: LOGIN NA SALA
 # ---------------------------------------------------------
@@ -176,7 +181,7 @@ else:
     sala = st.session_state.sala_atual
     chat_file = SALAS_DISPONIVEIS[sala]
     chat_data = load_chat(chat_file)
-    nome_atual = st.session_state.get("username", "").strip().lower()
+    nome_atual = st.session_state.meu_nome.strip().lower()
 
     st.markdown(
         f"""
@@ -248,7 +253,12 @@ else:
     # Envio de mensagem e imagem
     c_nome, c_msg = st.columns([0.35, 0.65])
     with c_nome:
-        username = st.text_input("Seu nome", key="username", placeholder="Seu nome")
+        username = st.text_input(
+            "Seu nome",
+            value=st.session_state.meu_nome,
+            placeholder="Ex: User 1",
+        )
+        st.session_state.meu_nome = username
     with c_msg:
         message = st.text_input("Mensagem", key="message", placeholder="Digite uma mensagem...")
 
@@ -267,6 +277,7 @@ else:
         elif not tem_texto and not tem_imagem:
             st.warning("Digite uma mensagem ou anexe uma imagem.")
         else:
+            st.session_state.meu_nome = username.strip()
             timestamp = agora_brasilia().strftime("%Y-%m-%d %H:%M:%S")
             caminho_img = salvar_imagem(uploaded_image, sala) if tem_imagem else None
 
