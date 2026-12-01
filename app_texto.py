@@ -262,12 +262,17 @@ else:
     with c_msg:
         message = st.text_input("Mensagem", key="message", placeholder="Digite uma mensagem...")
 
+    # uploaded_image = st.file_uploader(
+    #     "Anexar imagem",
+    #     type=["png", "jpg", "jpeg", "webp", "gif"],
+    #     key=f"uploader_{st.session_state.uploader_key}",
+    # )
     uploaded_image = st.file_uploader(
-        "Anexar imagem",
+        "Galeria / Imagem",
         type=["png", "jpg", "jpeg", "webp", "gif"],
         key=f"uploader_{st.session_state.uploader_key}",
+        help="No celular, toque para escolher uma imagem da galeria.",
     )
-
     if st.button("Enviar", type="primary", use_container_width=True):
         tem_texto = message.strip() != ""
         tem_imagem = uploaded_image is not None
